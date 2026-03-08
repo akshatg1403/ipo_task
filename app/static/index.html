@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPO Eval - AI Agent Evaluator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #09090b;
+            --card: #111113;
+            --card-border: #1e1e22;
+            --card-hover: #18181b;
+            --text: #fafafa;
+            --text-muted: #71717a;
+            --text-dim: #52525b;
+            --accent: #6366f1;
+            --accent-glow: rgba(99,102,241,0.15);
+            --green: #22c55e;
+            --green-dim: rgba(34,197,94,0.12);
+            --red: #ef4444;
+            --red-dim: rgba(239,68,68,0.12);
+            --yellow: #eab308;
+            --blue: #3b82f6;
+            --cyan: #06b6d4;
+            --purple: #a855f7;
+            --radius: 12px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* ─── Animated Neon Background ─── */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(99,102,241,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(139,92,246,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(34,197,94,0.03) 0%, transparent 40%);
+            animation: bgDrift 20s ease-in-out infinite alternate;
+            z-index: 0;
+            pointer-events: none;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background:
+                radial-gradient(circle at 70% 10%, rgba(99,102,241,0.07) 0%, transparent 35%),
+                radial-gradient(circle at 20% 90%, rgba(236,72,153,0.05) 0%, transparent 35%);
+            animation: bgPulse 8s ease-in-out infinite alternate;
+            z-index: 0;
+            pointer-events: none;
+        }
+        @keyframes bgDrift {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(3%, -3%) rotate(2deg); }
+        }
+        @keyframes bgPulse {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .grid-bg {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+        .orb-1 {
+            width: 300px; height: 300px;
+            background: var(--accent);
+            top: -100px; right: -80px;
+            animation: orbFloat1 15s ease-in-out infinite alternate;
+        }
+        .orb-2 {
+            width: 250px; height: 250px;
+            background: #8b5cf6;
+            bottom: -80px; left: -60px;
+            animation: orbFloat2 18s ease-in-out infinite alternate;
+        }
+        .orb-3 {
+            width: 180px; height: 180px;
+            background: #06b6d4;
+            top: 40%; left: 60%;
+            animation: orbFloat3 12s ease-in-out infinite alternate;
+            opacity: 0.2;
+        }
+        @keyframes orbFloat1 {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-60px, 80px) scale(1.2); }
+        }
+        @keyframes orbFloat2 {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, -60px) scale(0.9); }
+        }
+        @keyframes orbFloat3 {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-40px, 40px) scale(1.3); }
+        }
+
+        .app {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 32px 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ─── Header ─── */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+        }
+        .header-left { display: flex; align-items: center; gap: 14px; }
+        .logo {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; font-weight: 800; color: #fff;
+            box-shadow: 0 0 24px var(--accent-glow), 0 0 60px rgba(99,102,241,0.08);
+            animation: logoPulse 3s ease-in-out infinite alternate;
+        }
+        @keyframes logoPulse {
+            0% { box-shadow: 0 0 24px var(--accent-glow), 0 0 60px rgba(99,102,241,0.08); }
+            100% { box-shadow: 0 0 30px rgba(99,102,241,0.3), 0 0 80px rgba(99,102,241,0.12); }
+        }
+        .header h1 { font-size: 1.35rem; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+        .header .badge {
+            background: linear-gradient(135deg, rgba(168,85,247,0.15), rgba(99,102,241,0.15));
+            color: var(--purple);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            border: 1px solid rgba(168,85,247,0.2);
+        }
+
+        /* ─── Config Bar ─── */
+        .config-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+        .config-bar input, .config-bar select {
+            background: rgba(17,17,19,0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .config-bar input { flex: 1; }
+        .config-bar select { width: 200px; cursor: pointer; }
+        .config-bar input:focus, .config-bar select:focus { border-color: var(--accent); box-shadow: 0 0 12px rgba(99,102,241,0.15); }
+        .config-bar input::placeholder { color: var(--text-dim); }
+        .config-bar select option { background: var(--card); color: var(--text); }
+        .run-btn {
+            background: var(--accent);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 12px 28px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .run-btn:hover { background: #818cf8; transform: translateY(-1px); box-shadow: 0 4px 24px rgba(99,102,241,0.35), 0 0 40px rgba(99,102,241,0.15); }
+        .run-btn:disabled { background: #27272a; color: #52525b; cursor: default; transform: none; box-shadow: none; }
+        .run-btn.running {
+            background: linear-gradient(90deg, var(--accent), #8b5cf6, var(--accent));
+            background-size: 200% 100%;
+            animation: btnShimmer 2s linear infinite;
+            box-shadow: 0 0 20px rgba(99,102,241,0.3);
+        }
+        @keyframes btnShimmer {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        /* ─── Result Card ─── */
+        .result-card {
+            display: none;
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin-bottom: 24px;
+            animation: slideUp 0.4s ease;
+        }
+        .result-card.show { display: block; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-hero {
+            padding: 36px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .result-hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            opacity: 0.06;
+            background: radial-gradient(ellipse at 80% 50%, currentColor, transparent 70%);
+        }
+        .result-hero.pass {
+            background: linear-gradient(135deg, #052e16, #0a3520);
+            border: 1px solid #14532d;
+            color: var(--green);
+            box-shadow: 0 0 40px rgba(34,197,94,0.1), inset 0 0 60px rgba(34,197,94,0.03);
+        }
+        .result-hero.fail {
+            background: linear-gradient(135deg, #2a0a0a, #300f0f);
+            border: 1px solid #450a0a;
+            color: var(--red);
+            box-shadow: 0 0 40px rgba(239,68,68,0.1), inset 0 0 60px rgba(239,68,68,0.03);
+        }
+
+        .verdict-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.7; margin-bottom: 6px; }
+        .verdict-text { font-size: 2rem; font-weight: 900; letter-spacing: -1px; text-shadow: 0 0 15px currentColor; }
+        .verdict-sub { color: var(--text-muted); font-size: 0.8rem; margin-top: 6px; font-weight: 400; }
+
+        .result-right { text-align: right; }
+        .reward-number { font-size: 4rem; font-weight: 900; line-height: 1; letter-spacing: -2px; text-shadow: 0 0 20px currentColor, 0 0 60px currentColor; }
+        .reward-tag { font-size: 0.7rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; opacity: 0.6; margin-top: 4px; }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1px;
+            background: var(--card-border);
+        }
+        .metric {
+            background: var(--card);
+            padding: 20px 16px;
+            text-align: center;
+        }
+        .metric-val { font-size: 1.3rem; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+        .metric-label { color: var(--text-dim); font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
+
+        .checks {
+            background: #0d0d0f;
+            padding: 16px 24px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--card-border);
+        }
+        .chk {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 0.78rem; font-weight: 500;
+        }
+        .chk-pass { color: var(--green); }
+        .chk-fail { color: var(--red); }
+
+        /* ─── Agent Turn Tracker ─── */
+        .agent-tracker {
+            display: none;
+            background: rgba(17,17,19,0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            margin-bottom: 16px;
+        }
+        .agent-tracker.show { display: block; }
+        .agent-tracker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .agent-tracker-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .agent-tracker-status {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .turn-dots {
+            display: flex;
+            gap: 6px;
+        }
+        .turn-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            background: #1e1e22;
+            color: var(--text-dim);
+            transition: all 0.3s;
+        }
+        .turn-dot.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 0 12px rgba(99,102,241,0.5);
+            animation: turnPulse 1.5s ease-in-out infinite alternate;
+        }
+        .turn-dot.done {
+            background: var(--green);
+            color: white;
+            box-shadow: 0 0 8px rgba(34,197,94,0.3);
+        }
+        @keyframes turnPulse {
+            0% { box-shadow: 0 0 12px rgba(99,102,241,0.5); }
+            100% { box-shadow: 0 0 20px rgba(99,102,241,0.7); }
+        }
+
+        /* ─── Steps ─── */
+        .steps-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .step {
+            flex: 1;
+            height: 3px;
+            background: #1e1e22;
+            border-radius: 4px;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        .step.active { background: var(--accent); box-shadow: 0 0 12px rgba(99,102,241,0.4); animation: stepGlow 1.5s ease-in-out infinite alternate; }
+        .step.done { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.3); }
+        @keyframes stepGlow {
+            0% { box-shadow: 0 0 12px rgba(99,102,241,0.4); }
+            100% { box-shadow: 0 0 18px rgba(99,102,241,0.6); }
+        }
+        .step-labels {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .step-label {
+            flex: 1;
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-align: center;
+            transition: color 0.3s;
+        }
+        .step-label.active { color: var(--accent); }
+        .step-label.done { color: var(--green); }
+
+        /* ─── Terminal ─── */
+        .terminal {
+            background: rgba(17,17,19,0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 30px rgba(0,0,0,0.3);
+        }
+        .terminal-header {
+            background: #0d0d0f;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--card-border);
+        }
+        .terminal-dots { display: flex; gap: 6px; }
+        .terminal-dots span { width: 10px; height: 10px; border-radius: 50%; }
+        .dot-r { background: #ff5f57; }
+        .dot-y { background: #febc2e; }
+        .dot-g { background: #28c840; }
+        .terminal-title { color: var(--text-dim); font-size: 0.7rem; font-weight: 500; font-family: 'JetBrains Mono', monospace; }
+        .terminal-body {
+            padding: 16px;
+            height: 340px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            line-height: 1.7;
+        }
+        .terminal-body::-webkit-scrollbar { width: 5px; }
+        .terminal-body::-webkit-scrollbar-track { background: transparent; }
+        .terminal-body::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
+        .log-line { white-space: pre-wrap; word-break: break-all; }
+        .log-info { color: #71717a; }
+        .log-success { color: var(--green); }
+        .log-warn { color: var(--yellow); }
+        .log-error { color: var(--red); }
+        .log-tool { color: var(--cyan); }
+        .log-agent { color: var(--purple); }
+        .cursor-blink::after {
+            content: "\2588";
+            animation: blink 1s step-end infinite;
+            color: var(--accent);
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* ─── Code Panel ─── */
+        .code-panel {
+            display: none;
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+        .code-panel.show { display: block; }
+        .code-header {
+            padding: 12px 16px;
+            background: #0d0d0f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--card-border);
+        }
+        .code-header span { color: var(--text-dim); font-size: 0.75rem; font-weight: 500; }
+        .copy-btn {
+            background: #27272a;
+            border: none;
+            color: var(--text-muted);
+            padding: 5px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 500;
+            transition: all 0.15s;
+        }
+        .copy-btn:hover { background: #3f3f46; color: var(--text); }
+        .code-body {
+            padding: 16px;
+            max-height: 400px;
+            overflow: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            line-height: 1.7;
+            color: #a5b4fc;
+            white-space: pre;
+        }
+
+        @media (max-width: 700px) {
+            .config-bar { flex-direction: column; }
+            .config-bar select { width: 100%; }
+            .metrics-row { grid-template-columns: repeat(2, 1fr); }
+            .checks { flex-direction: column; gap: 8px; }
+            .header { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .result-hero { flex-direction: column; gap: 20px; text-align: center; }
+            .result-right { text-align: center; }
+            .reward-number { font-size: 3rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="app">
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">IP</div>
+            <h1>IPO Listing Predictor</h1>
+        </div>
+        <div class="badge">Agent Evaluation</div>
+    </div>
+
+    <div class="config-bar">
+        <input type="password" id="apiKey" placeholder="OpenRouter API Key  (sk-or-v1-...)" />
+        <select id="modelSelect"></select>
+        <button class="run-btn" id="runBtn" onclick="run()">Run Agent</button>
+    </div>
+
+    <!-- Result card -->
+    <div class="result-card" id="resultCard">
+        <div class="result-hero" id="resultHero">
+            <div class="result-left">
+                <div class="verdict-label">Verdict</div>
+                <div class="verdict-text" id="verdict"></div>
+                <div class="verdict-sub" id="verdictSub"></div>
+            </div>
+            <div class="result-right">
+                <div class="reward-number" id="rewardVal"></div>
+                <div class="reward-tag">Reward Score</div>
+            </div>
+        </div>
+        <div class="metrics-row" id="metricsGrid"></div>
+        <div class="checks" id="checksList"></div>
+    </div>
+
+    <!-- Agent turn tracker -->
+    <div class="agent-tracker" id="agentTracker">
+        <div class="agent-tracker-header">
+            <div class="agent-tracker-title">Agent Loop</div>
+            <div class="agent-tracker-status" id="agentStatus">Initializing...</div>
+        </div>
+        <div class="turn-dots" id="turnDots"></div>
+    </div>
+
+    <!-- Steps progress -->
+    <div class="steps-bar" id="stepsBar">
+        <div class="step" data-s="1"></div>
+        <div class="step" data-s="2"></div>
+        <div class="step" data-s="3"></div>
+        <div class="step" data-s="4"></div>
+    </div>
+    <div class="step-labels">
+        <div class="step-label" data-s="1">Sandbox</div>
+        <div class="step-label" data-s="2">Agent Loop</div>
+        <div class="step-label" data-s="3">Check</div>
+        <div class="step-label" data-s="4">Verify</div>
+    </div>
+
+    <!-- Terminal -->
+    <div class="terminal">
+        <div class="terminal-header">
+            <div class="terminal-dots">
+                <span class="dot-r"></span>
+                <span class="dot-y"></span>
+                <span class="dot-g"></span>
+            </div>
+            <div class="terminal-title">agent evaluation logs</div>
+        </div>
+        <div class="terminal-body" id="logs">
+            <div class="log-line log-info">Ready. Enter API key and select model to start agent evaluation.</div>
+        </div>
+    </div>
+
+    <!-- Code panel -->
+    <div class="code-panel" id="codePanel">
+        <div class="code-header">
+            <span>solution.py (written by agent inside Docker)</span>
+            <button class="copy-btn" onclick="copyCode()">Copy</button>
+        </div>
+        <div class="code-body" id="codeBody"></div>
+    </div>
+</div>
+
+<script>
+let solutionCode = '';
+let maxTurns = 8;
+
+async function init() {
+    try {
+        const res = await fetch('/api/models');
+        const models = await res.json();
+        const sel = document.getElementById('modelSelect');
+        models.forEach(m => {
+            const o = document.createElement('option');
+            o.value = m.id;
+            o.textContent = m.name;
+            sel.appendChild(o);
+        });
+    } catch(e) { console.error(e); }
+}
+
+function addLog(msg, type) {
+    const logs = document.getElementById('logs');
+    logs.querySelectorAll('.cursor-blink').forEach(c => c.classList.remove('cursor-blink'));
+    const div = document.createElement('div');
+    div.className = `log-line log-${type || 'info'}`;
+    div.textContent = msg;
+    div.classList.add('cursor-blink');
+    logs.appendChild(div);
+    logs.scrollTop = logs.scrollHeight;
+}
+
+function setStep(n) {
+    document.querySelectorAll('.step').forEach(el => {
+        const s = parseInt(el.dataset.s);
+        el.className = 'step' + (s < n ? ' done' : s === n ? ' active' : '');
+    });
+    document.querySelectorAll('.step-label').forEach(el => {
+        const s = parseInt(el.dataset.s);
+        el.className = 'step-label' + (s < n ? ' done' : s === n ? ' active' : '');
+    });
+}
+
+function initTurnDots(max) {
+    maxTurns = max;
+    const container = document.getElementById('turnDots');
+    container.innerHTML = '';
+    for (let i = 1; i <= max; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'turn-dot';
+        dot.textContent = i;
+        dot.id = `turn-${i}`;
+        container.appendChild(dot);
+    }
+    document.getElementById('agentTracker').classList.add('show');
+}
+
+function setTurn(turn, max) {
+    if (document.getElementById('turnDots').children.length === 0) {
+        initTurnDots(max);
+    }
+    for (let i = 1; i <= max; i++) {
+        const dot = document.getElementById(`turn-${i}`);
+        if (!dot) continue;
+        if (i < turn) dot.className = 'turn-dot done';
+        else if (i === turn) dot.className = 'turn-dot active';
+        else dot.className = 'turn-dot';
+    }
+    document.getElementById('agentStatus').textContent = `Turn ${turn}/${max}`;
+}
+
+function run() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    const model = document.getElementById('modelSelect').value;
+    if (!apiKey) { alert('Enter your OpenRouter API key'); return; }
+
+    const btn = document.getElementById('runBtn');
+    btn.disabled = true;
+    btn.textContent = 'Agent Running...';
+    btn.classList.add('running');
+
+    document.getElementById('resultCard').className = 'result-card';
+    document.getElementById('codePanel').className = 'code-panel';
+    document.getElementById('agentTracker').className = 'agent-tracker';
+    document.getElementById('turnDots').innerHTML = '';
+    document.getElementById('logs').innerHTML = '';
+    document.querySelectorAll('.step').forEach(el => el.className = 'step');
+    document.querySelectorAll('.step-label').forEach(el => el.className = 'step-label');
+    solutionCode = '';
+
+    const url = `/api/run-sse?api_key=${encodeURIComponent(apiKey)}&model=${encodeURIComponent(model)}`;
+    const es = new EventSource(url);
+
+    es.addEventListener('log', e => {
+        const d = JSON.parse(e.data);
+        addLog(d.msg, d.type);
+    });
+
+    es.addEventListener('step', e => {
+        const d = JSON.parse(e.data);
+        setStep(d.step);
+    });
+
+    es.addEventListener('agent_turn', e => {
+        const d = JSON.parse(e.data);
+        setTurn(d.turn, d.max_turns);
+    });
+
+    es.addEventListener('agent_tool', e => {
+        const d = JSON.parse(e.data);
+        // Tool calls are already logged in the main log stream
+    });
+
+    es.addEventListener('agent_thinking', e => {
+        const d = JSON.parse(e.data);
+        // Agent thinking is already shown in logs
+    });
+
+    es.addEventListener('code', e => {
+        const d = JSON.parse(e.data);
+        solutionCode = d.code;
+    });
+
+    es.addEventListener('done', e => {
+        const d = JSON.parse(e.data);
+        es.close();
+
+        document.querySelectorAll('.cursor-blink').forEach(c => c.classList.remove('cursor-blink'));
+        btn.disabled = false;
+        btn.textContent = 'Run Agent';
+        btn.classList.remove('running');
+
+        // Mark all turns as done
+        for (let i = 1; i <= maxTurns; i++) {
+            const dot = document.getElementById(`turn-${i}`);
+            if (dot && dot.classList.contains('active')) {
+                dot.className = 'turn-dot done';
+            }
+        }
+
+        if (d.code) solutionCode = d.code;
+
+        if (d.error) {
+            addLog('', 'info');
+            addLog('[FAILED] ' + d.error.split('\n')[0], 'error');
+            document.getElementById('agentStatus').textContent = 'Failed';
+            if (solutionCode) showCode();
+            return;
+        }
+
+        if (d.result) {
+            showResult(d.result);
+            document.getElementById('agentStatus').textContent =
+                `Done in ${d.result.agent_turns || '?'} turns | ${d.result.total_tokens || '?'} tokens`;
+        }
+        if (solutionCode) showCode();
+    });
+
+    es.onerror = () => {
+        es.close();
+        addLog('[CONNECTION] Stream ended', 'warn');
+        btn.disabled = false;
+        btn.textContent = 'Run Agent';
+        btn.classList.remove('running');
+    };
+}
+
+function showResult(r) {
+    const card = document.getElementById('resultCard');
+    const hero = document.getElementById('resultHero');
+    card.className = 'result-card show';
+    hero.className = 'result-hero ' + (r.passed ? 'pass' : 'fail');
+
+    document.getElementById('verdict').textContent = r.passed ? 'PASSED' : 'FAILED';
+    document.getElementById('verdictSub').textContent = r.passed
+        ? 'All tests passed inside Docker sandbox (test.sh)'
+        : 'Verification failed — see test output in logs';
+    document.getElementById('rewardVal').textContent = r.reward;
+
+    // Parse metrics from test output if available
+    const out = r.verify_output || '';
+    const accMatch = out.match(/Overall Accuracy:\s+([\d.]+)%/);
+    const corrMatch = out.match(/Correct Predictions:\s+(\d+)\/(\d+)/);
+    const premMatch = out.match(/Premium Recall:\s+([\d.]+)%/);
+    const discMatch = out.match(/Discount Recall:\s+([\d.]+)%/);
+
+    const grid = document.getElementById('metricsGrid');
+    grid.innerHTML = `
+        <div class="metric"><div class="metric-val">${accMatch ? accMatch[1]+'%' : '-'}</div><div class="metric-label">Accuracy</div></div>
+        <div class="metric"><div class="metric-val">${corrMatch ? corrMatch[1]+'/'+corrMatch[2] : '-'}</div><div class="metric-label">Correct</div></div>
+        <div class="metric"><div class="metric-val">${premMatch ? premMatch[1]+'%' : '-'}</div><div class="metric-label">Premium Recall</div></div>
+        <div class="metric"><div class="metric-val">${discMatch ? discMatch[1]+'%' : '-'}</div><div class="metric-label">Discount Recall</div></div>
+        <div class="metric"><div class="metric-val">${r.agent_turns || '?'}</div><div class="metric-label">Agent Turns</div></div>
+    `;
+
+    // Parse check results from test output
+    const hasLookahead = out.includes('CHEATING DETECTED') || out.includes('LOOKAHEAD BIAS');
+    const hasSolution = out.includes('Solution file exists');
+    const hasFunction = out.includes('predict_listing function found');
+    const noLookahead = out.includes('No lookahead bias detected') || out.includes('Lookahead test passed');
+
+    const checks = document.getElementById('checksList');
+    const chk = (pass, txt) => `<div class="chk ${pass?'chk-pass':'chk-fail'}"><span>${pass?'\u2713':'\u2717'}</span>${txt}</div>`;
+    checks.innerHTML =
+        chk(true, 'Docker sandbox created') +
+        chk(true, 'Agent iterated in sandbox') +
+        chk(true, 'test.sh ran inside Docker') +
+        chk(!hasLookahead, hasLookahead ? 'Lookahead bias detected' : 'No lookahead bias') +
+        chk(r.passed, `Reward: ${r.reward}`);
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showCode() {
+    document.getElementById('codePanel').className = 'code-panel show';
+    document.getElementById('codeBody').textContent = solutionCode;
+}
+
+function copyCode() {
+    navigator.clipboard.writeText(solutionCode);
+    const b = document.querySelector('.copy-btn');
+    b.textContent = 'Copied!';
+    setTimeout(() => b.textContent = 'Copy', 1200);
+}
+
+init();
+</script>
+</body>
+</html>

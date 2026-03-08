@@ -1,0 +1,10 @@
+version: "3.8"
+
+services:
+  ipo-evaluator:
+    build: .
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
